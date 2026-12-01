@@ -7,15 +7,15 @@ public sealed record SourceIkBone(int Index, string Name, string EnglishName)
 }
 
 // Keep selector identity stable as bindings subscribe and unsubscribe.
-public sealed class IkMode(string value, string labelKey) : System.ComponentModel.INotifyPropertyChanged
+public sealed class IkMode(string value, string stringId) : System.ComponentModel.INotifyPropertyChanged
 {
     public string Value { get; } = value;
-    public string LabelKey { get; } = labelKey;
-    public string Label => L.T(LabelKey);
+    public string StringId { get; } = stringId;
+    public string Label => L.T(StringId);
     public event System.ComponentModel.PropertyChangedEventHandler? PropertyChanged;
     public void RefreshLanguage() => PropertyChanged?.Invoke(this, new(null));
     public override string ToString() => Label;
-    public static IReadOnlyList<IkMode> All { get; } = [new("vmd", "跟随 VMD"), new("on", "强制开启"), new("off", "强制关闭")];
+    public static IReadOnlyList<IkMode> All { get; } = [new("vmd", "ik.followVmd"), new("on", "ik.forceOn"), new("off", "ik.forceOff")];
 }
 
 public sealed class SourceIkSwitch(SourceIkBone bone) : Observable

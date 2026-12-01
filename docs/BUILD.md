@@ -70,6 +70,8 @@ Run bridge checks separately:
 dotnet run --project tests/Vmd2Anim.Neo.Tests -c Release
 ```
 
+See [Localization](LOCALIZATION.md) for the locale resource format, String ID conventions and language checks.
+
 Run short conversion checks using your own model and motion:
 
 ```powershell

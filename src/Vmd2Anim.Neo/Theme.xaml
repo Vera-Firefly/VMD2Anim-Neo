@@ -107,7 +107,7 @@
     <Setter Property="Template"><Setter.Value><ControlTemplate TargetType="Expander">
       <Border x:Name="SettingsShell" Background="#70FFFFFF" CornerRadius="8">
       <StackPanel>
-        <ToggleButton x:Name="Disclosure" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" HorizontalContentAlignment="Stretch" Cursor="Hand" FocusVisualStyle="{x:Null}" AutomationProperties.Name="{local:Loc '展开或收起此动作的表情和 IK 设置'}">
+        <ToggleButton x:Name="Disclosure" IsChecked="{Binding IsExpanded, RelativeSource={RelativeSource TemplatedParent}, Mode=TwoWay}" HorizontalContentAlignment="Stretch" Cursor="Hand" FocusVisualStyle="{x:Null}" AutomationProperties.Name="{local:Loc 'a11y.motionSettings'}">
           <ToggleButton.Template><ControlTemplate TargetType="ToggleButton">
             <Border x:Name="HeaderRim" Background="Transparent" CornerRadius="7" Padding="12,10">
               <Grid><Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="20" /></Grid.ColumnDefinitions>

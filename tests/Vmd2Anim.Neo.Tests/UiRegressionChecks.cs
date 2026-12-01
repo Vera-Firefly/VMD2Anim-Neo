@@ -46,14 +46,14 @@ internal static class UiRegressionChecks
         var coordinates = Add(nameof(vm.Coordinates), nameof(vm.CoordinateIndex), "index");
         var sample = Add(nameof(vm.SampleRates), nameof(vm.SampleRate), "item", null);
         var job = new MotionJob(Path.Combine(Path.GetTempPath(), "neo-ui-motion.vmd"));
-        job.SetIkBones([new(1, "右足ＩＫ", "leg IK R")], false);
+        job.SetIkBones([new(1, "\u53f3\u8db3\uff29\uff2b", "leg IK R")], false);
         job.SetOutputModes(vm.OutputModes);
         vm.Jobs.Add(job);
         var motion = Add(nameof(job.AvailableModes), nameof(job.SelectedOutputMode), "item"); motion.DataContext = job;
         var allIk = Add(nameof(job.IkModes), nameof(job.IkDefaultIndex), "index"); allIk.DataContext = job;
         var ik = Add("", nameof(SourceIkSwitch.Mode), "item");
         ik.DataContext = job.IkSwitches[0]; ik.ItemsSource = IkMode.All;
-        var heading = new TextBlock(); heading.SetBinding(TextBlock.TextProperty, new Binding("[设置]") { Source = L.Instance }); root.Children.Add(heading);
+        var heading = new TextBlock(); heading.SetBinding(TextBlock.TextProperty, new Binding("[nav.settings]") { Source = L.Instance }); root.Children.Add(heading);
         var nav = new Button { Style = (Style)resources["NavigationButton"] };
         nav.SetBinding(System.Windows.Controls.Primitives.Selector.IsSelectedProperty, new Binding(nameof(vm.IsSettingsPage)) { Mode = BindingMode.OneWay });
         root.Children.Add(nav);
@@ -75,7 +75,7 @@ internal static class UiRegressionChecks
             mode.SetCurrentValue(ComboBox.SelectedItemProperty, vm.OutputModes[5]); Flush();
             check(vm.SelectedMode.Value == "target-fk" && Display(mode) == vm.SelectedMode.Label, "WPF output selection updates model and displayed label");
             language.SetCurrentValue(ComboBox.SelectedIndexProperty, 1); Flush();
-            check(L.Instance.Preference == "en" && language.SelectedIndex == 1, "WPF language selection applies English and preserves selected option");
+            check(L.Instance.Preference == "en-US" && language.SelectedIndex == 1, "WPF language selection applies English and preserves selected option");
             check(heading.Text == "Settings", "WPF localized page text refreshes with language selection");
             check(Display(target) == vm.TargetKinds[1].Label && Display(mode) == vm.SelectedMode.Label && Display(coordinates) == vm.Coordinates[vm.CoordinateIndex].Label, "WPF selected dropdown labels refresh after language change");
             language.SetCurrentValue(ComboBox.SelectedIndexProperty, 2); Flush();

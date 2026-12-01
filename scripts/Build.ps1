@@ -36,7 +36,9 @@ try {
         Copy-Item -LiteralPath (Join-Path $repo $name) -Destination $destination
     }
     New-Item -ItemType Directory -Path (Join-Path $destination 'docs') -Force | Out-Null
-    Copy-Item -LiteralPath (Join-Path $repo 'docs/BUILD.md') -Destination (Join-Path $destination 'docs')
+    foreach ($name in @('BUILD.md', 'LOCALIZATION.md')) {
+        Copy-Item -LiteralPath (Join-Path $repo "docs/$name") -Destination (Join-Path $destination 'docs')
+    }
     Copy-Item -LiteralPath (Join-Path $core 'LICENSE') -Destination (Join-Path $destination 'VMD-Converter-Core-LICENSE.txt')
     foreach ($name in @('LICENSE','NOTICE')) {
         Copy-Item -LiteralPath (Join-Path $core "third_party/Unity-HPS/$name") -Destination (Join-Path $destination "Unity-HPS-$name.txt")

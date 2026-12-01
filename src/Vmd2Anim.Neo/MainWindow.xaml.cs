@@ -42,7 +42,7 @@ public partial class MainWindow : Window
 
     private void AddVmd_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFileDialog { Title = L.T("添加 VMD 动作"), Filter = L.T("VMD 动作 (*.vmd)|*.vmd"), Multiselect = true, CheckFileExists = true };
+        var dialog = new OpenFileDialog { Title = L.T("dialog.addMotions"), Filter = L.T("filter.vmd"), Multiselect = true, CheckFileExists = true };
         if (dialog.ShowDialog(this) == true) AddPaths(dialog.FileNames);
     }
 
@@ -66,8 +66,8 @@ public partial class MainWindow : Window
             }
             catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException) { rejected.Add(raw); }
         }
-        if (rejected.Count > 0) ShowError(L.T("部分文件未添加：仅支持有效的 VMD 和 PMX 文件。"), string.Join(Environment.NewLine, rejected));
-        else if (vm.Jobs.Count > 0) { vm.StatusText = "动作已加入"; vm.ProgressText = "queue-pending"; }
+        if (rejected.Count > 0) ShowError(L.T("error.unsupportedDrops"), string.Join(Environment.NewLine, rejected));
+        else if (vm.Jobs.Count > 0) { vm.SetStatus("status.motionsAdded"); vm.SetProgress("queue.pending", vm.Jobs.Count); }
     }
 
     private void Browse_Click(object sender, RoutedEventArgs e)
@@ -75,13 +75,13 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: string name }) return;
         string filter = name switch
         {
-            "PmxPath" => L.T("PMX 模型 (*.pmx)|*.pmx"),
-            "TargetPath" when vm.TargetIndex == 1 => L.T("FBX 模型 (*.fbx)|*.fbx"),
-            "TargetPath" or "MorphMapPath" => L.T("JSON 文件 (*.json)|*.json"),
-            "CorePath" => L.T("转换核心 (VmdConverterCore.exe)|VmdConverterCore.exe"),
-            _ => L.T("VMD 动作 (*.vmd)|*.vmd")
+            "PmxPath" => L.T("filter.pmx"),
+            "TargetPath" when vm.TargetIndex == 1 => L.T("filter.fbx"),
+            "TargetPath" or "MorphMapPath" => L.T("filter.json"),
+            "CorePath" => L.T("filter.core"),
+            _ => L.T("filter.vmd")
         };
-        var dialog = new OpenFileDialog { Title = L.T("选择文件"), Filter = filter, CheckFileExists = true };
+        var dialog = new OpenFileDialog { Title = L.T("action.chooseFile"), Filter = filter, CheckFileExists = true };
         if (dialog.ShowDialog(this) != true) return;
         typeof(WorkspaceViewModel).GetProperty(name)!.SetValue(vm, dialog.FileName);
         vm.Changed(name);
@@ -89,7 +89,7 @@ public partial class MainWindow : Window
 
     private void OutputBrowse_Click(object sender, RoutedEventArgs e)
     {
-        var dialog = new OpenFolderDialog { Title = L.T("选择 Anim 输出目录"), Multiselect = false };
+        var dialog = new OpenFolderDialog { Title = L.T("dialog.outputDirectory"), Multiselect = false };
         if (Directory.Exists(vm.OutputDirectory)) dialog.InitialDirectory = vm.OutputDirectory;
         if (dialog.ShowDialog(this) == true) { vm.OutputDirectory = dialog.FolderName; vm.Changed(nameof(vm.OutputDirectory)); }
     }
@@ -97,7 +97,7 @@ public partial class MainWindow : Window
     private void FacialBrowse_Click(object sender, RoutedEventArgs e)
     {
         if (!vm.IsIdle || sender is not Button { DataContext: MotionJob job }) return;
-        var dialog = new OpenFileDialog { Title = L.F("选择表情 VMD · {0}", job.Name), Filter = L.T("Facial / 表情 VMD (*.vmd)|*.vmd"), CheckFileExists = true };
+        var dialog = new OpenFileDialog { Title = L.F("dialog.facial", job.Name), Filter = L.T("filter.facial"), CheckFileExists = true };
         if (dialog.ShowDialog(this) == true) job.ExpressionPath = dialog.FileName;
     }
     private void FacialClear_Click(object sender, RoutedEventArgs e)
@@ -110,7 +110,7 @@ public partial class MainWindow : Window
         if (!vm.IsIdle || sender is not FrameworkElement { DataContext: MotionJob job } ||
             e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
         if (files.Length != 1 || !File.Exists(files[0]) || !Path.GetExtension(files[0]).Equals(".vmd", StringComparison.OrdinalIgnoreCase))
-        { ShowError(L.T("请拖入一个有效的 Facial / 表情 VMD 文件。")); return; }
+        { ShowError(L.T("error.invalidFacialDrop")); return; }
         job.ExpressionPath = Path.GetFullPath(files[0]);
     }
 
@@ -147,8 +147,8 @@ public partial class MainWindow : Window
     private void About_Click(object sender, RoutedEventArgs e) => Navigate("about");
     private void SaveSettings_Click(object sender, RoutedEventArgs e)
     {
-        try { vm.SaveSettings(); vm.SettingsFeedback = "设置已保存"; }
-        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException) { vm.SettingsFeedback = ex.Message; }
+        try { vm.SaveSettings(); vm.SetSettingsFeedback("settings.saved"); }
+        catch (Exception ex) when (ex is ArgumentException or IOException or UnauthorizedAccessException) { vm.SetSettingsError(ex.Message); }
     }
     private void OpenDocument(string path)
     {
@@ -166,7 +166,7 @@ public partial class MainWindow : Window
         catch (Exception ex) when (ex is IOException or System.ComponentModel.Win32Exception or InvalidOperationException) { ShowError(ex.Message); }
     }
     private void Link_Click(object sender, RoutedEventArgs e) { if (sender is Button { Tag: string url }) OpenDocument(url); }
-    private void Readme_Click(object sender, RoutedEventArgs e) => OpenDocument(Path.Combine(AppContext.BaseDirectory, L.Instance.Language == "zh-CN" ? "README.zh-CN.md" : "README.md"));
+    private void Readme_Click(object sender, RoutedEventArgs e) => OpenDocument(Path.Combine(AppContext.BaseDirectory, L.Instance.Readme));
     private void License_Click(object sender, RoutedEventArgs e) => OpenDocument(Path.Combine(AppContext.BaseDirectory, "LICENSE"));
     private async void ReadIk_Click(object sender, RoutedEventArgs e) => await RefreshIkAsync();
     private async void PmxPath_LostFocus(object sender, RoutedEventArgs e)
@@ -181,10 +181,10 @@ public partial class MainWindow : Window
     {
         if (!vm.IsIdle) return;
         var pmx = vm.PmxPath.Trim();
-        if (!File.Exists(pmx) || !File.Exists(vm.CorePath)) { vm.IkInfo = "请选择有效 PMX 和完整 Core，再读取源 IK。"; return; }
+        if (!File.Exists(pmx) || !File.Exists(vm.CorePath)) { vm.IkInfo = "ik.selectInputs"; return; }
         ikReading?.Cancel();
         using var reading = new CancellationTokenSource(); ikReading = reading;
-        vm.IkInfo = "正在读取 PMX IK…";
+        vm.IkInfo = "ik.reading";
         try
         {
             var bones = await CoreRunner.ReadSourceIkAsync(vm.CorePath, pmx, reading.Token);
@@ -192,14 +192,14 @@ public partial class MainWindow : Window
         }
         catch (OperationCanceledException) { }
         catch (Exception ex) when (ex is IOException or ArgumentException or System.Text.Json.JsonException or System.ComponentModel.Win32Exception or InvalidOperationException)
-        { vm.IkInfo = "IK 读取失败，可检查路径后重试。"; vm.AppendLog(ex.Message); vm.ShowLog = true; }
+        { vm.IkInfo = "error.ikRead"; vm.AppendLog(ex.Message); vm.ShowLog = true; }
         finally { if (ikReading == reading) ikReading = null; }
     }
     private void OpenOutput_Click(object sender, RoutedEventArgs e)
     {
         try
         {
-            if (!Directory.Exists(vm.OutputDirectory)) throw new IOException(L.T("输出目录尚不存在，请先完成转换或选择已有目录。"));
+            if (!Directory.Exists(vm.OutputDirectory)) throw new IOException(L.T("error.outputMissing"));
             var start = new ProcessStartInfo("explorer.exe") { UseShellExecute = true };
             start.ArgumentList.Add(Path.GetFullPath(vm.OutputDirectory)); Process.Start(start);
         }
@@ -210,14 +210,14 @@ public partial class MainWindow : Window
         try
         {
             var options = vm.Snapshot();
-            if (vm.Jobs.Count == 0) throw new ArgumentException(L.T("请先添加至少一个 VMD 动作。"));
+            if (vm.Jobs.Count == 0) throw new ArgumentException(L.T("error.noMotions"));
             var job = QueueList.SelectedItem as MotionJob ?? vm.Jobs[0];
             options = job.WithOptions(options);
             options.Validate([job.InputPath]);
             var example = Path.Combine(Path.GetFullPath(options.OutputDirectory), Path.GetFileNameWithoutExtension(job.InputPath) + ".anim");
             Clipboard.SetText(ConversionOptions.DisplayCommand(options.BuildStartInfo(job.InputPath, example)));
-            vm.StatusText = "所选动作的 PowerShell 转换命令已复制";
-            vm.ProgressText = "命令使用标准文件名；在终端运行前请检查同名输出。";
+            vm.SetStatus("status.commandCopied");
+            vm.SetProgress("progress.commandWarning");
         }
         catch (Exception ex) when (ex is ArgumentException or IOException or System.Runtime.InteropServices.COMException) { ShowError(ex.Message); }
     }
@@ -228,7 +228,7 @@ public partial class MainWindow : Window
         if (!vm.LoadedIkPmx.Equals(vm.PmxPath.Trim(), StringComparison.OrdinalIgnoreCase)) await RefreshIkAsync();
         if (!vm.CanConvert) return;
         if (!vm.LoadedIkPmx.Equals(vm.PmxPath.Trim(), StringComparison.OrdinalIgnoreCase))
-        { ShowError(L.T("请先成功读取源 PMX 的 IK 列表，再开始转换。")); return; }
+        { ShowError(L.T("error.readIkFirst")); return; }
         ConversionOptions options;
         MotionJob[] batch = vm.Jobs.ToArray();
         Dictionary<MotionJob, ConversionOptions> jobOptions;
@@ -239,7 +239,7 @@ public partial class MainWindow : Window
             foreach (var job in batch)
             {
                 try { jobOptions[job].Validate([job.InputPath]); }
-                catch (ArgumentException ex) { throw new ArgumentException($"{job.Name}：{ex.Message}", ex); }
+                catch (ArgumentException ex) { throw new ArgumentException(L.F("log.validationFailed", job.Name, ex.Message), ex); }
             }
             Directory.CreateDirectory(options.OutputDirectory);
             vm.SaveSettings();
@@ -251,8 +251,8 @@ public partial class MainWindow : Window
         cancellation = source;
         vm.IsRunning = true; vm.ProgressValue = 0;
         int completed = 0, failed = 0;
-        foreach (var job in batch) { job.Status = "待转换"; job.OutputPath = ""; }
-        vm.AppendLog(L.F("[{0:HH:mm:ss}] 开始批次 · {1} 个动作", DateTime.Now, batch.Length));
+        foreach (var job in batch) { job.Status = "motion.queued"; job.OutputPath = ""; }
+        vm.AppendLog(L.F("log.batchStarted", DateTime.Now, batch.Length));
         try
         {
             foreach (var job in batch)
@@ -261,9 +261,9 @@ public partial class MainWindow : Window
                 string? reserved = null;
                 string? staging = null;
                 bool success = false;
-                job.Status = "转换中";
-                vm.StatusText = L.F("正在转换: {0}", job.Name);
-                vm.ProgressText = L.F("已完成 {0} / {1} · 失败 {2} · 当前文件处理中", completed, batch.Length, failed);
+                job.Status = "motion.converting";
+                vm.SetStatus("status.converting", job.Name);
+                vm.SetProgress("progress.converting", completed, batch.Length, failed);
                 try
                 {
                     reserved = OutputPaths.Reserve(options.OutputDirectory, job.InputPath);
@@ -278,16 +278,16 @@ public partial class MainWindow : Window
                     File.Move(staging, reserved, true);
                     job.OutputPath = reserved;
                     success = true; completed++;
-                    job.Status = "已完成";
-                    job.Detail = L.F("{0:N0} 个采样 · {1:N0} KB · {2:0.0} 秒", result.Samples, result.Bytes / 1024d, result.ElapsedMs / 1000d);
-                    vm.AppendLog(L.F("完成 · {0} · {1} · {2}", job.Name, job.Detail, reserved));
+                    job.Status = "motion.completed";
+                    job.SetDetail("motion.resultDetail", result.Samples, result.Bytes / 1024d, result.ElapsedMs / 1000d);
+                    vm.AppendLog(L.F("log.motionCompleted", job.Name, job.Detail, reserved));
                     vm.CompleteMotion(job);
                 }
-                catch (OperationCanceledException) { job.Status = "已取消"; job.Detail = L.T("任务已停止，可重新开始。"); throw; }
+                catch (OperationCanceledException) { job.Status = "motion.cancelled"; job.SetDetail("motion.stopped"); throw; }
                 catch (Exception ex) when (ex is IOException or ArgumentException or UnauthorizedAccessException or System.ComponentModel.Win32Exception or InvalidOperationException)
                 {
-                    failed++; job.Status = "失败"; job.Detail = L.T("查看运行日志以定位问题");
-                    vm.AppendLog(L.F("失败 · {0}\n{1}", job.Name, ex.Message)); vm.ShowLog = true;
+                    failed++; job.Status = "motion.failed"; job.SetDetail("motion.checkLog");
+                    vm.AppendLog(L.F("log.motionFailed", job.Name, ex.Message)); vm.ShowLog = true;
                 }
                 finally
                 {
@@ -302,26 +302,26 @@ public partial class MainWindow : Window
                 }
                 vm.ProgressValue = (completed + failed) * 100d / batch.Length;
             }
-            vm.StatusText = failed == 0 ? L.T("转换完成，动作已就绪") : L.F("批次结束 · {0} 个动作需要处理", failed);
-            vm.ProgressText = L.F("成功 {0} / {1} · 失败 {2}", completed, batch.Length, failed);
+            if (failed == 0) vm.SetStatus("status.completed"); else vm.SetStatus("status.batchNeedsAttention", failed);
+            vm.SetProgress("progress.completed", completed, batch.Length, failed);
         }
         catch (OperationCanceledException)
         {
-            vm.StatusText = "转换已取消";
-            vm.ProgressText = L.F("保留 {0} 个已完成结果 · 剩余动作可重新开始", completed);
-            vm.AppendLog(L.T("用户取消批次。已清理当前任务的临时文件。"));
+            vm.SetStatus("status.cancelled");
+            vm.SetProgress("progress.cancelled", completed);
+            vm.AppendLog(L.T("log.batchCancelled"));
         }
         finally { cancellation = null; vm.IsRunning = false; }
     }
 
     private void Cancel_Click(object sender, RoutedEventArgs e)
     {
-        cancellation?.Cancel(); vm.StatusText = "正在停止转换…";
+        cancellation?.Cancel(); vm.SetStatus("status.stopping");
     }
     private void ShowError(string message, string? details = null)
     {
-        vm.StatusText = message.Split('\n')[0];
-        vm.ProgressText = "请检查输入或设置后重试。";
+        vm.SetStatusMessage(message.Split('\n')[0]);
+        vm.SetProgress("progress.checkInputs");
         vm.AppendLog(message + (details == null ? "" : Environment.NewLine + details));
         vm.ShowLog = true;
     }
@@ -333,7 +333,7 @@ public partial class MainWindow : Window
         {
             // Keep the window alive until the cancelled process and temporary files have been drained.
             e.Cancel = true; cancellation?.Cancel();
-            vm.StatusText = "正在停止转换，结束后可关闭窗口";
+            vm.SetStatus("status.stoppingBeforeClose");
             return;
         }
         try { vm.SaveSettings(); }
@@ -342,6 +342,6 @@ public partial class MainWindow : Window
     private void TryDelete(string path)
     {
         try { File.Delete(path); }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { vm.AppendLog(L.T("临时文件清理失败：") + path + " · " + ex.Message); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { vm.AppendLog(L.F("error.temporaryCleanup", path, ex.Message)); }
     }
 }

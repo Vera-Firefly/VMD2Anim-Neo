@@ -1,6 +1,6 @@
 # VMD2Anim-Neo
 
-English · [简体中文](README.zh-CN.md)
+English · [Simplified Chinese](README.zh-CN.md)
 
 A Windows desktop converter for MMD VMD motions to Unity `.anim` files. Supports batch conversion, drag and drop, Humanoid and FK output, and independent output modes, Facial files and source IK settings for each motion. Unity does not need to be open during conversion.
 
@@ -28,7 +28,7 @@ Existing output files are preserved: duplicate names receive a numeric suffix. *
 
 | Target | File and purpose |
 | --- | --- |
-| Source PMX skeleton | No target file required. Produces Humanoid · Source IK animation. |
+| Source PMX skeleton | No target file required. Produces Humanoid (Source IK) animation. |
 | Target FBX model | Select an `.fbx`. Keep its Unity `.meta` alongside it, if available, to retain bone mapping and import settings. |
 | HPS calibrated rig | Select the HPS rig JSON exported from Unity to use the target Avatar's calibration. |
 | Skeleton descriptor | Select a skeleton descriptor JSON exported by VMD-Converter-Core. |

@@ -16,7 +16,7 @@ public abstract class Observable : INotifyPropertyChanged
 
 public sealed class MotionJob(string input) : Observable
 {
-    private static readonly OutputMode FollowDefault = new("", "跟随全局设置");
+    private static readonly OutputMode FollowDefault = new("", "output.followGlobal");
     public ObservableCollection<OutputMode> AvailableModes { get; } = [FollowDefault];
     private OutputMode selectedOutputMode = FollowDefault;
     public OutputMode SelectedOutputMode
@@ -24,7 +24,7 @@ public sealed class MotionJob(string input) : Observable
         get => selectedOutputMode;
         set { if (value == null) return; selectedOutputMode = value; Notify(); Notify(nameof(OutputModeSummary)); }
     }
-    public string OutputModeSummary => L.T("输出: ") + SelectedOutputMode.Label;
+    public string OutputModeSummary => L.F("motion.outputSummary", SelectedOutputMode.Label);
     public void SetOutputModes(IEnumerable<OutputMode> modes)
     {
         var value = SelectedOutputMode.Value;
@@ -45,7 +45,7 @@ public sealed class MotionJob(string input) : Observable
         set { expressionPath = value; Notify(); Notify(nameof(HasExpression)); Notify(nameof(ExpressionSummary)); }
     }
     public bool HasExpression => !string.IsNullOrWhiteSpace(ExpressionPath);
-    public string ExpressionSummary => HasExpression ? L.T("表情: ") + Path.GetFileName(ExpressionPath.Trim()) : L.T("表情: 默认");
+    public string ExpressionSummary => HasExpression ? L.F("motion.facialSummary", Path.GetFileName(ExpressionPath.Trim())) : L.T("motion.facialDefault");
     public ObservableCollection<SourceIkSwitch> IkSwitches { get; } = [];
     private int ikDefaultIndex;
     public IReadOnlyList<IkMode> IkModes => IkMode.All;
@@ -54,7 +54,7 @@ public sealed class MotionJob(string input) : Observable
         get => ikDefaultIndex;
         set { ikDefaultIndex = Math.Clamp(value, 0, 2); foreach (var item in IkSwitches) item.Mode = IkMode.All[ikDefaultIndex]; Notify(); Notify(nameof(IkSummary)); }
     }
-    public string IkSummary => IkSwitches.Count == 0 ? L.T("源 IK: 等待读取 PMX") : L.F("源 IK: {0} 项覆盖", IkSwitches.Count(s => s.Mode.Value != "vmd"));
+    public string IkSummary => IkSwitches.Count == 0 ? L.T("motion.ikPending") : L.F("motion.ikSummary", IkSwitches.Count(s => s.Mode.Value != "vmd"));
     public void SetIkBones(IEnumerable<SourceIkBone> bones, bool preserve)
     {
         var previous = preserve ? IkSwitches.ToDictionary(s => s.Bone.Key, s => s.Mode, StringComparer.Ordinal) : [];
@@ -77,30 +77,31 @@ public sealed class MotionJob(string input) : Observable
     public string InputPath { get; } = Path.GetFullPath(input);
     public string Name => Path.GetFileName(InputPath);
     public string OutputPath { get; set; } = "";
-    private string status = "待转换";
-    private string? detail;
+    private string status = "motion.queued";
+    private LocalizedText? detail;
     public string Status { get => L.T(status); set { status = value; Notify(); Notify(nameof(StatusBrush)); } }
-    public string Detail { get => detail == null ? L.F("{0:N0} KB · VMD 动作", new FileInfo(InputPath).Length / 1024d) : L.T(detail); set { detail = value; Notify(); } }
-    public Brush StatusBrush => new SolidColorBrush(status switch { "已完成" => Color.FromRgb(33, 117, 86), "失败" => Color.FromRgb(174, 54, 61), "转换中" => Color.FromRgb(40, 94, 211), _ => Color.FromRgb(83, 101, 124) });
+    public string Detail => detail?.ToString() ?? L.F("motion.fileDetail", new FileInfo(InputPath).Length / 1024d);
+    public void SetDetail(string id, params object?[] arguments) { detail = new(id, arguments); Notify(nameof(Detail)); }
+    public Brush StatusBrush => new SolidColorBrush(status switch { "motion.completed" => Color.FromRgb(33, 117, 86), "motion.failed" => Color.FromRgb(174, 54, 61), "motion.converting" => Color.FromRgb(40, 94, 211), _ => Color.FromRgb(83, 101, 124) });
 }
 
 public sealed class WorkspaceViewModel : Observable
 {
     public ObservableCollection<MotionJob> Jobs { get; } = [];
-    public OutputMode[] TargetKinds { get; } = [new("0", "使用源 PMX 骨架"), new("1", "目标 FBX 模型"), new("2", "HPS 标定 Rig（JSON）"), new("3", "骨架 Descriptor（JSON）")];
+    public OutputMode[] TargetKinds { get; } = [new("0", "target.sourcePmx"), new("1", "target.fbx"), new("2", "target.hpsRig"), new("3", "target.descriptor")];
     public int[] SampleRates { get; } = [24, 30, 60, 120];
-    public OutputMode[] Coordinates { get; } = [new("0", "翻转 Z"), new("1", "翻转 X"), new("2", "绕 Y 轴旋转 180° · 默认"), new("3", "不转换坐标")];
+    public OutputMode[] Coordinates { get; } = [new("0", "coordinate.flipZ"), new("1", "coordinate.flipX"), new("2", "coordinate.rotateYDefault"), new("3", "coordinate.none")];
     public ObservableCollection<OutputMode> OutputModes { get; } =
     [
-        new("humanoid-ik", "Humanoid · 源 IK"),
-        new("target-humanoid", "Humanoid · 正常模式"),
-        new("target-humanoid-leg", "Humanoid · 下肢拟合"),
-        new("target-humanoid-arm", "Humanoid · 上肢拟合"),
-        new("target-humanoid-all", "Humanoid · 全身拟合"),
-        new("target-fk", "FK · 正常模式"),
-        new("target-fk-leg", "FK · 下肢拟合"),
-        new("target-fk-arm", "FK · 上肢拟合"),
-        new("target-fk-all", "FK · 全身拟合")
+        new("humanoid-ik", "output.humanoid.sourceIk"),
+        new("target-humanoid", "output.humanoid.normal"),
+        new("target-humanoid-leg", "output.humanoid.legs"),
+        new("target-humanoid-arm", "output.humanoid.arms"),
+        new("target-humanoid-all", "output.humanoid.fullBody"),
+        new("target-fk", "output.fk.normal"),
+        new("target-fk-leg", "output.fk.legs"),
+        new("target-fk-arm", "output.fk.arms"),
+        new("target-fk-all", "output.fk.fullBody")
     ];
     private string corePath = FindCore();
     public string CorePath { get => corePath; set { corePath = value; Notify(); Notify(nameof(CoreStatus)); Notify(nameof(CoreStatusBrush)); } }
@@ -108,7 +109,7 @@ public sealed class WorkspaceViewModel : Observable
     public SourceIkBone[] SourceIkBones { get; private set; } = [];
     public string LoadedIkPmx { get; private set; } = "";
     private string ikInfo = "";
-    public string IkInfo { get => ikInfo == "ik-loaded" ? (SourceIkBones.Length == 0 ? L.T("此 PMX 没有 IK 骨骼。") : "") : L.T(ikInfo); set { ikInfo = value; Notify(); } }
+    public string IkInfo { get => ikInfo == "ik-loaded" ? (SourceIkBones.Length == 0 ? L.T("ik.none") : "") : L.T(ikInfo); set { ikInfo = value; Notify(); } }
     public void ApplyIkBones(string pmx, SourceIkBone[] bones)
     {
         bool preserve = LoadedIkPmx.Equals(pmx, StringComparison.OrdinalIgnoreCase);
@@ -120,7 +121,7 @@ public sealed class WorkspaceViewModel : Observable
     {
         SourceIkBones = []; LoadedIkPmx = "";
         foreach (var job in Jobs) job.SetIkBones([], false);
-        IkInfo = "源模型已更改，请重新读取 IK。";
+        IkInfo = "ik.sourceChanged";
     }
     public void AddMotion(string path)
     {
@@ -163,39 +164,42 @@ public sealed class WorkspaceViewModel : Observable
     public bool IsIdle => !IsRunning;
     public bool CanConvert => IsIdle && Jobs.Count > 0;
     public bool IsQueueEmpty => Jobs.Count == 0;
-    public string QueueCountText => L.F("{0} 个文件", Jobs.Count);
-    public string PendingText => L.F("待转换 {0} 个动作", Jobs.Count);
-    public string ConvertButtonText => IsRunning ? L.T("正在转换…") : L.T("开始转换");
-    public string CoreStatus => HasCoreRuntime ? L.T("Core 已就绪") : L.T("待配置 Core");
+    public string QueueCountText => L.F("queue.fileCount", Jobs.Count);
+    public string PendingText => L.F("queue.pending", Jobs.Count);
+    public string ConvertButtonText => IsRunning ? L.T("action.converting") : L.T("action.convert");
+    public string CoreStatus => HasCoreRuntime ? L.T("core.ready") : L.T("core.configure");
     public bool HasCoreRuntime => File.Exists(CorePath) && new[] { "VmdConverterCore.Shared.dll", "VmdConverterCore.Hps.dll", "UnityHps.Core.dll", "UnityHps.Fbx.dll" }.All(n => File.Exists(Path.Combine(Path.GetDirectoryName(CorePath) ?? "", n)));
     public Brush CoreStatusBrush => new SolidColorBrush(HasCoreRuntime ? Color.FromRgb(33, 117, 86) : Color.FromRgb(155, 102, 33));
-    private string statusText = "就绪";
-    public string StatusText { get => L.T(statusText); set { statusText = value; Notify(); } }
-    private string progressText = "";
-    public string ProgressText { get => progressText == "queue-pending" ? PendingText : L.T(progressText); set { progressText = value; Notify(); } }
+    private LocalizedText statusText = new("status.ready");
+    public string StatusText => statusText.ToString();
+    public void SetStatus(string id, params object?[] arguments) { statusText = new(id, arguments); Notify(nameof(StatusText)); }
+    public void SetStatusMessage(string message) { statusText = LocalizedText.Literal(message); Notify(nameof(StatusText)); }
+    private LocalizedText progressText = new("");
+    public string ProgressText => progressText.ToString();
+    public void SetProgress(string id, params object?[] arguments) { progressText = new(id, arguments); Notify(nameof(ProgressText)); }
     private double progressValue;
     public double ProgressValue { get => progressValue; set { progressValue = value; Notify(); } }
     private string logText = "";
     public string LogText { get => logText; set { logText = value; Notify(); } }
     private bool showLog;
     public bool ShowLog { get => showLog; set { showLog = value; Notify(); } }
-    public OutputMode[] Languages { get; } = [new("system", "跟随系统"), new("en", "English"), new("zh-CN", "简体中文")];
+    public LanguageChoice[] Languages { get; } = [new("system"), .. L.Instance.AvailableLocales.Select(locale => new LanguageChoice(locale.Id, locale.Name))];
     public int LanguageIndex
     {
-        get => L.Instance.Preference switch { "en" => 1, "zh-CN" => 2, _ => 0 };
-        set { if (value is < 0 or > 2 || value == LanguageIndex) return; L.Instance.SetLanguage(value switch { 1 => "en", 2 => "zh-CN", _ => "system" }); }
+        get => Math.Max(0, Array.FindIndex(Languages, item => item.Value == L.Instance.Preference));
+        set { if (value < 0 || value >= Languages.Length || value == LanguageIndex) return; L.Instance.SetLanguage(Languages[value].Value); }
     }
     private string page = "workspace";
     public bool IsWorkspacePage => page == "workspace";
     public bool IsSettingsPage => page == "settings";
     public bool IsAboutPage => page == "about";
-    public string PageTitle => page switch { "settings" => L.T("设置"), "about" => L.T("关于"), _ => "VMD2Anim Neo" };
+    public string PageTitle => L.T(page switch { "settings" => "nav.settings", "about" => "nav.about", _ => "app.name" });
     public void SetPage(string value)
     {
         page = value; Notify(nameof(PageTitle));
         Notify(nameof(IsWorkspacePage)); Notify(nameof(IsSettingsPage)); Notify(nameof(IsAboutPage));
     }
-    public string AppVersion => "Version " + (typeof(WorkspaceViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.1");
+    public string AppVersion => L.F("about.version", typeof(WorkspaceViewModel).Assembly.GetName().Version?.ToString(3) ?? "1.0.2");
     public string CoreBuild
     {
         get
@@ -203,30 +207,33 @@ public sealed class WorkspaceViewModel : Observable
             try
             {
                 using var doc = JsonDocument.Parse(File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "build-manifest.json")));
-                return "Core · " + doc.RootElement.GetProperty("coreRevision").GetString();
+                return L.F("about.coreRevision", doc.RootElement.GetProperty("coreRevision").GetString());
             }
             catch (Exception e) when (e is IOException or JsonException or KeyNotFoundException or UnauthorizedAccessException) { return "VMD-Converter-Core"; }
         }
     }
-    private string settingsFeedback = "";
-    public string SettingsFeedback { get => L.T(settingsFeedback); set { settingsFeedback = value; Notify(); } }
+    private LocalizedText settingsFeedback = new("");
+    public string SettingsFeedback => settingsFeedback.ToString();
+    public void SetSettingsFeedback(string id) { settingsFeedback = new(id); Notify(nameof(SettingsFeedback)); }
+    public void SetSettingsError(string message) { settingsFeedback = LocalizedText.Literal(message); Notify(nameof(SettingsFeedback)); }
     public WorkspaceViewModel()
     {
         L.Instance.PropertyChanged += (_, _) =>
         {
-            foreach (var mode in OutputModes.Concat(TargetKinds).Concat(Coordinates).Concat(Languages)) mode.RefreshLanguage();
+            foreach (var mode in OutputModes.Concat(TargetKinds).Concat(Coordinates)) mode.RefreshLanguage();
+            foreach (var language in Languages) language.RefreshLanguage();
             foreach (var mode in IkMode.All) mode.RefreshLanguage();
             foreach (var job in Jobs) job.RefreshLanguage();
             // Refresh translated views only. Rebinding selectors can invoke setters with side effects,
             // such as applying the motion-wide IK default over individual bone overrides.
             foreach (var property in new[] { nameof(LanguageIndex), nameof(IkInfo), nameof(QueueCountText),
                 nameof(PendingText), nameof(ConvertButtonText), nameof(CoreStatus), nameof(StatusText), nameof(ProgressText),
-                nameof(PageTitle), nameof(SettingsFeedback) }) Notify(property);
+                nameof(PageTitle), nameof(SettingsFeedback), nameof(AppVersion), nameof(CoreBuild) }) Notify(property);
         };
         Jobs.CollectionChanged += (_, _) =>
         {
         Notify(nameof(IsQueueEmpty)); Notify(nameof(QueueCountText)); Notify(nameof(PendingText)); Notify(nameof(CanConvert));
-        if (IsIdle) { StatusText = Jobs.Count == 0 ? "队列已清空" : "动作已加入"; ProgressText = "queue-pending"; }
+        if (IsIdle) { SetStatus(Jobs.Count == 0 ? "status.queueCleared" : "status.motionsAdded"); SetProgress("queue.pending", Jobs.Count); }
         };
     }
 
@@ -242,20 +249,20 @@ public sealed class WorkspaceViewModel : Observable
         static double Number(string text, string label)
         {
             if (double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out var value)) return value;
-            throw new ArgumentException(L.F("{0}格式无效，请使用数字和小数点。", label));
+            throw new ArgumentException(L.F("error.invalidNumber", label));
         }
         static int Integer(string text, string label)
         {
             if (int.TryParse(text.Trim(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var value)) return value;
-            throw new ArgumentException(L.F("{0}需要整数。", label));
+            throw new ArgumentException(L.F("error.integerRequired", label));
         }
         return new()
         {
             Language = L.Instance.Preference, CorePath = CorePath.Trim(), PmxPath = PmxPath.Trim(), TargetIndex = TargetIndex, TargetPath = TargetPath.Trim(),
             OutputKind = SelectedMode.Value, OutputDirectory = OutputDirectory.Trim(), SampleRate = SampleRate,
-            PositionScale = Number(PositionScale, L.T("位置缩放")), Coordinate = CoordinateIndex,
-            Passes = Integer(Passes, L.T("求解轮数")), Threads = Integer(Threads, L.T("线程数")), MemoryMb = Integer(MemoryMb, L.T("缓存预算")),
-            Duration = string.IsNullOrWhiteSpace(Duration) ? null : Number(Duration, L.T("限定时长")), UpperTangentError = Number(UpperTangentError, L.T("上肢插值误差")),
+            PositionScale = Number(PositionScale, L.T("field.positionScale")), Coordinate = CoordinateIndex,
+            Passes = Integer(Passes, L.T("field.solverPasses")), Threads = Integer(Threads, L.T("field.threadCount")), MemoryMb = Integer(MemoryMb, L.T("field.cacheBudget")),
+            Duration = string.IsNullOrWhiteSpace(Duration) ? null : Number(Duration, L.T("field.duration")), UpperTangentError = Number(UpperTangentError, L.T("field.upperTangentError")),
             BakeMorphs = BakeMorphs, FkContinuity = FkContinuity,
             ExpressionPath = ExpressionPath.Trim(), MorphMapPath = MorphMapPath.Trim()
         };
@@ -300,6 +307,6 @@ public sealed class WorkspaceViewModel : Observable
             UpperTangentError = o.UpperTangentError.ToString(CultureInfo.InvariantCulture); BakeMorphs = o.BakeMorphs;
             FkContinuity = o.FkContinuity; ExpressionPath = o.ExpressionPath; MorphMapPath = o.MorphMapPath;
         }
-        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { AppendLog(L.T("无法读取上次设置：") + e.Message); }
+        catch (Exception e) when (e is IOException or JsonException or UnauthorizedAccessException) { AppendLog(L.F("error.settingsLoad", e.Message)); }
     }
 }

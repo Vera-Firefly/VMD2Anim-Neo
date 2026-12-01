@@ -28,7 +28,7 @@ Windows 图形化 VMD → Unity `.anim` 转换工具，支持批量转换、拖�
 
 | 目标 | 文件与用途 |
 | --- | --- |
-| 使用源 PMX 骨架 | 无需目标文件，输出 Humanoid · 源 IK 动画。 |
+| 使用源 PMX 骨架 | 无需目标文件，输出 Humanoid (源 IK) 动画。 |
 | 目标 FBX 模型 | 选择 `.fbx`；如有 Unity `.meta`，请保留在 FBX 旁边，以便读取骨骼映射与导入设置。 |
 | HPS 标定 Rig | 选择从 Unity 导出的 HPS rig JSON，使用目标 Avatar 的标定信息。 |
 | 骨架 Descriptor | 选择由 VMD-Converter-Core 导出的骨架描述 JSON。 |

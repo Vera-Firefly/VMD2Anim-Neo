@@ -18,16 +18,17 @@ void Reject(ConversionOptions value, string input, string label)
 }
 try
 {
+    LocalizationChecks.Run(Check);
     UiRegressionChecks.Run(Check);
-    var input = Path.Combine(root, "日本語 动作 ' $x `test.vmd");
-    var pmx = Path.Combine(root, "源模型.pmx");
+    var input = Path.Combine(root, "\u65e5\u672c\u8a9e \u52a8\u4f5c ' $x `test.vmd");
+    var pmx = Path.Combine(root, "\u6e90\u6a21\u578b.pmx");
     var core = Path.Combine(root, "VmdConverterCore.exe");
     foreach (var path in new[] { input, pmx, core }) File.WriteAllText(path, "fixture");
     var o = new ConversionOptions { CorePath = core, PmxPath = pmx, OutputDirectory = root };
     o.Validate([input], false);
     Check(true, "Unicode paths validate");
     CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("de-DE");
-    var command = o.BuildStartInfo(input, Path.Combine(root, "输出.anim"));
+    var command = o.BuildStartInfo(input, Path.Combine(root, "\u8f93\u51fa.anim"));
     Check(command.ArgumentList[command.ArgumentList.IndexOf("--position-scale") + 1] == "0.08", "Decimal arguments use invariant culture");
     Check(command.ArgumentList.Contains(input) && !command.UseShellExecute, "Paths pass as individual arguments without a shell");
     Check(ConversionOptions.DisplayCommand(command).Contains("'' $x `test.vmd'"), "PowerShell command protects quotes and metacharacters");
@@ -36,7 +37,7 @@ try
     var migratedCommand = legacySettings.BuildStartInfo(input, Path.Combine(root, "legacy.anim"));
     Check(!migratedCommand.ArgumentList.Contains("--target-leg-ik"), "Legacy target-leg IK setting cannot enable extra target IK");
     var workspace = new WorkspaceViewModel();
-    workspace.ApplyIkBones(pmx, [new(1, "右足ＩＫ", "leg IK R"), new(2, "左足ＩＫ", "leg IK L")]);
+    workspace.ApplyIkBones(pmx, [new(1, "\u53f3\u8db3\uff29\uff2b", "leg IK R"), new(2, "\u5de6\u8db3\uff29\uff2b", "leg IK L")]);
     workspace.AddMotion(input); workspace.AddMotion(pmx);
     var firstJob = workspace.Jobs[0]; var otherJob = workspace.Jobs[1];
     Check(firstJob.AvailableModes.Count == 2 && firstJob.AvailableModes.All(m => m.Value is "" or "humanoid-ik"), "Source-only motions offer no incompatible target modes");
@@ -55,17 +56,17 @@ try
     Check(workspace.Snapshot().Language == "zh-CN" && System.Text.Json.JsonSerializer.Deserialize<ConversionOptions>(System.Text.Json.JsonSerializer.Serialize(workspace.Snapshot()))!.Language == "zh-CN", "Explicit language preference round-trips in settings");
     workspace.LanguageIndex = 0;
     Check(workspace.Snapshot().Language == "system" && new ConversionOptions().Language == "system", "New and legacy settings default to following the system language");
-    Check(L.ResolveLanguage("system", CultureInfo.GetCultureInfo("zh-TW")) == "zh-CN" && L.ResolveLanguage("system", CultureInfo.GetCultureInfo("zh-CN")) == "zh-CN" && L.ResolveLanguage("system", CultureInfo.GetCultureInfo("ja-JP")) == "en" && L.ResolveLanguage("en", CultureInfo.GetCultureInfo("zh-CN")) == "en", "System language detection covers Chinese variants, English fallback and manual override");
+    Check(L.ResolveLanguage("system", CultureInfo.GetCultureInfo("zh-TW")) == "zh-CN" && L.ResolveLanguage("system", CultureInfo.GetCultureInfo("zh-CN")) == "zh-CN" && L.ResolveLanguage("system", CultureInfo.GetCultureInfo("ja-JP")) == "en-US" && L.ResolveLanguage("en", CultureInfo.GetCultureInfo("zh-CN")) == "en-US", "System language detection covers Chinese variants, English fallback and manual override");
     workspace.TargetIndex = 0;
     Check(firstJob.SelectedOutputMode.Value == "" && firstJob.WithOptions(o).OutputKind == "humanoid-ik", "Removing the target resets incompatible motion overrides to the global mode");
     firstJob.IkDefaultIndex = 2;
     firstJob.IkSwitches[1].Mode = IkMode.All[1];
     var frozenIk = firstJob.WithOptions(o);
     firstJob.IkSwitches[0].Mode = IkMode.All[0];
-    Check(frozenIk.SourceIk["右足ＩＫ"] == "off" && frozenIk.SourceIk["左足ＩＫ"] == "on" && otherJob.WithOptions(o).SourceIk.Count == 0, "Per-motion IK overrides are independent and frozen");
+    Check(frozenIk.SourceIk["\u53f3\u8db3\uff29\uff2b"] == "off" && frozenIk.SourceIk["\u5de6\u8db3\uff29\uff2b"] == "on" && otherJob.WithOptions(o).SourceIk.Count == 0, "Per-motion IK overrides are independent and frozen");
     var ikArgs = frozenIk.BuildStartInfo(input, Path.Combine(root, "ik.anim")).ArgumentList;
-    Check(ikArgs.Count(a => a == "--ik") == 2 && ikArgs.Contains("右足ＩＫ=off") && ikArgs.Contains("左足ＩＫ=on"), "Per-bone source IK uses repeated shell-free CLI arguments");
-    var facial = Path.Combine(root, "独立 Facial ' $x.vmd"); File.WriteAllText(facial, "fixture");
+    Check(ikArgs.Count(a => a == "--ik") == 2 && ikArgs.Contains("\u53f3\u8db3\uff29\uff2b=off") && ikArgs.Contains("\u5de6\u8db3\uff29\uff2b=on"), "Per-bone source IK uses repeated shell-free CLI arguments");
+    var facial = Path.Combine(root, "\u72ec\u7acb Facial ' $x.vmd"); File.WriteAllText(facial, "fixture");
     var defaults = o with { ExpressionPath = input };
     firstJob.ExpressionPath = facial;
     var frozenFacial = firstJob.WithOptions(defaults);
@@ -117,7 +118,7 @@ try
         var bones = await CoreRunner.ReadSourceIkAsync(real.CorePath, real.PmxPath, CancellationToken.None);
         Check(bones.Length > 0 && bones.All(b => !string.IsNullOrWhiteSpace(b.Key)), "Real Core lists PMX IK bones");
         real.Validate([motion]);
-        var output = Path.Combine(root, "真实转换.anim");
+        var output = Path.Combine(root, "\u771f\u5b9e\u8f6c\u6362.anim");
         var lines = new List<string>();
         var result = await CoreRunner.RunAsync(real, motion, output, line => { lock (lines) lines.Add(line); Console.WriteLine(line); }, CancellationToken.None);
         Check(result.Samples == 7 && File.ReadAllText(output).Contains("AnimationClip:"), "Real Core source-PMX to Unity YAML .anim");
@@ -135,11 +136,11 @@ try
             facialJob.SelectedOutputMode = facialJob.AvailableModes.Single(m => m.Value == "target-fk-all");
             var target = facialJob.WithOptions(targetDefaults);
             target.Validate([motion]);
-            var targetOutput = Path.Combine(root, "目标FK.anim");
+            var targetOutput = Path.Combine(root, "\u76ee\u6807FK.anim");
             var fk = await CoreRunner.RunAsync(target, motion, targetOutput, Console.WriteLine, CancellationToken.None);
             Check(fk.Samples == 7 && fk.Bytes > 0 && File.ReadAllText(targetOutput).Contains("AnimationClip:"), "Real Core FBX target-FK to .anim");
         }
-        var malformed = Path.Combine(root, "损坏.vmd"); File.WriteAllText(malformed, "bad vmd");
+        var malformed = Path.Combine(root, "\u635f\u574f.vmd"); File.WriteAllText(malformed, "bad vmd");
         try { await CoreRunner.RunAsync(real, malformed, Path.Combine(root, "bad.anim"), _ => { }, CancellationToken.None); throw new Exception("Failure not detected"); }
         catch (IOException) { Check(true, "Real Core failure propagates to UI bridge"); }
         using var stop = new CancellationTokenSource();
