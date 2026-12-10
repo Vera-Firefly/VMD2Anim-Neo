@@ -3,7 +3,7 @@ namespace Vmd2Anim.Neo;
 public sealed record SourceIkBone(int Index, string Name, string EnglishName)
 {
     public string Key => string.IsNullOrWhiteSpace(Name) ? EnglishName : Name;
-    public string Label => string.IsNullOrWhiteSpace(EnglishName) || EnglishName == Name ? Key : $"{Key} · {EnglishName}";
+    public string Label => string.IsNullOrWhiteSpace(EnglishName) || EnglishName == Name ? Key : $"{Key} ({EnglishName})";
 }
 
 // Keep selector identity stable as bindings subscribe and unsubscribe.

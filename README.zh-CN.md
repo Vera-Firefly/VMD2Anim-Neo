@@ -1,12 +1,12 @@
 # VMD2Anim-Neo
 
-[English](README.md) · 简体中文
+[English](README.md) | 简体中文
 
 Windows 图形化 VMD → Unity `.anim` 转换工具，支持批量转换、拖放文件、Humanoid / FK 输出，以及每个动作独立的源 IK 设置。转换时无需打开 Unity。
 
 ## 下载与运行
 
-在 [Releases](https://github.com/Vera-Firefly/VMD2Anim-Neo/releases) 下载 `VMD2Anim-Neo-win-x64.zip`，完整解压后运行 `VMD2Anim-Neo.exe`。请保留同目录的 `Core` 文件夹及许可证文件，不要在压缩包内直接运行。
+在 [Releases](https://github.com/Vera-Firefly/VMD2Anim-Neo/releases) 下载 `VMD2Anim-Neo-win-x64.zip`，完整解压后运行 `VMD2Anim-Neo.exe`。请保留同目录的 `Core`、`Models` 文件夹及许可证文件，不要在压缩包内直接运行。
 
 - 支持 Windows x64；正式发布包自带 .NET 运行时，无需另装 .NET。
 - Windows 11 22H2 及以上开启系统透明效果后显示亚克力背景；其他环境使用浅色背景。
@@ -14,7 +14,7 @@ Windows 图形化 VMD → Unity `.anim` 转换工具，支持批量转换、拖�
 
 ## 转换动作
 
-1. 选择源 **PMX** 模型。PMX 提供源骨架与 IK 约束，是转换的必需文件。
+1. 默认使用内置源 **PMX** 模型（`Models/_model.pmx`），也可选择自己的 PMX，以匹配模型的骨架和 IK 约束。
 2. 点击 **添加 VMD**，或把一个或多个 VMD 拖入动作队列。拖入 PMX 也可设置源模型。
 3. 选择目标骨架与动画输出模式。没有目标模型时，选择 **使用源 PMX 骨架**。
 4. 设置输出目录、采样率和位置缩放，点击 **开始转换**。

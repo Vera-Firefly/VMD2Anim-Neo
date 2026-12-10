@@ -7,11 +7,14 @@
     <Nullable>enable</Nullable>
     <AssemblyName>VMD2Anim-Neo</AssemblyName>
     <RootNamespace>Vmd2Anim.Neo</RootNamespace>
-    <Version>1.0.2</Version>
+    <Version>1.0.3</Version>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <PlatformTarget>x64</PlatformTarget>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
   <ItemGroup><EmbeddedResource Include="Locales/*.json" WithCulture="false" /></ItemGroup>
+  <ItemGroup>
+    <Content Include="Models/_model.pmx" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" ExcludeFromSingleFile="true" />
+  </ItemGroup>
 </Project>

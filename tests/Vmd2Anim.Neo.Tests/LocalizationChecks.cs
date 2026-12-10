@@ -36,6 +36,8 @@ internal static class LocalizationChecks
                     throw new Exception($"Incompatible format arguments: {locale.Id}/{id}");
             }
             check(true, $"Locale composite formats preserve argument indexes and specifiers: {locale.Id}");
+            check(strings.All(p => !p.Value.GetString()!.Contains('\u00b7')),
+                $"Locale text contains no middle-dot separators or decoration: {locale.Id}");
             var modes = locale.Strings.Where(p => p.Key.StartsWith("output.", StringComparison.Ordinal) && p.Key != "output.followGlobal").ToArray();
             check(modes.Length == 9 && modes.All(p => !p.Value.Contains('\u00b7') && p.Value.Contains(" (") && p.Value.EndsWith(')')),
                 $"Animation output labels use parentheses: {locale.Id}");

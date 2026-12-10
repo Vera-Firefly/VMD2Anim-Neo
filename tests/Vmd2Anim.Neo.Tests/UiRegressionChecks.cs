@@ -105,8 +105,55 @@ internal static class UiRegressionChecks
             page.UpdateLayout();
             check(page.VerticalOffset > 0 && vm.SampleRate == 60, "Wheel over closed dropdown scrolls its page and preserves selection");
             page.Content = null;
+            CheckPageTransitions(check);
         }
         finally { L.Instance.SetLanguage(original); }
+    }
+
+    private static void CheckPageTransitions(Action<bool, string> check)
+    {
+        var retainedInput = new TextBox { Text = "retained path" };
+        var pages = new FrameworkElement[] { new Border { Child = retainedInput }, new Border(), new Border() };
+        var host = new Grid();
+        foreach (var page in pages) host.Children.Add(page);
+        var window = new Window { Content = host, Width = 500, Height = 300, ShowActivated = false, ShowInTaskbar = false };
+        var transition = new PageTransition(pages);
+        void Settle()
+        {
+            var frame = new DispatcherFrame();
+            var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(350) };
+            timer.Tick += (_, _) => { timer.Stop(); frame.Continue = false; };
+            timer.Start();
+            Dispatcher.PushFrame(frame);
+        }
+        bool Settled(int index) => pages.Select((page, i) =>
+            page.Visibility == (i == index ? Visibility.Visible : Visibility.Collapsed) &&
+            page.IsHitTestVisible == (i == index) && page.Opacity == 1 &&
+            ((TranslateTransform)page.RenderTransform).Y == 0 && !page.HasAnimatedProperties).All(value => value);
+        try
+        {
+            window.Show();
+            transition.Show(1, true);
+            check(pages[1].HasAnimatedProperties && !pages[0].IsHitTestVisible &&
+                System.Windows.Input.KeyboardNavigation.GetTabNavigation(pages[0]) == System.Windows.Input.KeyboardNavigationMode.None,
+                "Page transition animates incoming content and excludes outgoing mouse and tab input");
+            transition.Show(2, true);
+            transition.Show(0, true);
+            transition.Show(1, true);
+            Settle();
+            check(Settled(1), "Rapid page navigation settles only the latest destination and clears animation clocks");
+            transition.Show(1, true);
+            check(Settled(1), "Clicking the current navigation item does not replay its transition");
+            transition.Show(0, true);
+            Settle();
+            check(Settled(0) && retainedInput.Text == "retained path", "Reverse page transition preserves existing page content");
+            transition.Show(2, true);
+            transition.Show(1, false);
+            check(Settled(1), "Reduced animation setting switches immediately and cancels an active transition");
+            Settle();
+            check(Settled(1), "Interrupted animation completion cannot restore a stale destination");
+        }
+        finally { window.Close(); }
     }
 
     private static IEnumerable<DependencyObject> Descendants(DependencyObject root)

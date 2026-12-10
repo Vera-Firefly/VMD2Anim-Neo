@@ -28,6 +28,8 @@ All locale files are embedded automatically. The language selector reads their I
 
 Use `{local:Loc 'action.convert'}` in XAML, `L.T("action.convert")` for plain text, and `L.F("queue.fileCount", count)` for composite formatting. Keep the same argument indexes and compatible format specifiers in every translation. Translate the entire sentence rather than concatenating translated fragments.
 
+Do not use the middle dot (U+00B7) as a separator or decoration. Use parentheses for qualifiers, colons for labels, and sentence punctuation or commas for messages. Localization checks reject this character in every locale string.
+
 For changing status text, use `SetStatus`, `SetProgress` and `SetDetail` with the String ID and arguments. These retain the original message until display time, so switching languages also updates existing messages. External diagnostics use literal messages and are never treated as String IDs.
 
 ## Language selection and fallback

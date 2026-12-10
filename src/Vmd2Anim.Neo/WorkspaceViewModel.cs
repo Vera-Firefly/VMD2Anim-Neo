@@ -105,7 +105,8 @@ public sealed class WorkspaceViewModel : Observable
     ];
     private string corePath = FindCore();
     public string CorePath { get => corePath; set { corePath = value; Notify(); Notify(nameof(CoreStatus)); Notify(nameof(CoreStatusBrush)); } }
-    public string PmxPath { get; set; } = "";
+    public static string BundledPmxPath => Path.Combine(AppContext.BaseDirectory, "Models", "_model.pmx");
+    public string PmxPath { get; set; } = BundledPmxPath;
     public SourceIkBone[] SourceIkBones { get; private set; } = [];
     public string LoadedIkPmx { get; private set; } = "";
     private string ikInfo = "";
@@ -281,24 +282,29 @@ public sealed class WorkspaceViewModel : Observable
     }
 
     private static string SettingsPath => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "VMD2Anim-Neo", "settings.json");
-    public void SaveSettings()
+    public void SaveSettings(string? path = null)
     {
         var options = Snapshot();
-        Directory.CreateDirectory(Path.GetDirectoryName(SettingsPath)!);
-        var temporary = SettingsPath + ".tmp";
+        // Keep the bundled model portable when the app folder moves or is upgraded.
+        if (options.PmxPath.Equals(BundledPmxPath, StringComparison.OrdinalIgnoreCase)) options = options with { PmxPath = "" };
+        path = Path.GetFullPath(path ?? SettingsPath);
+        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
+        var temporary = path + ".tmp";
         File.WriteAllText(temporary, JsonSerializer.Serialize(options, new JsonSerializerOptions { WriteIndented = true }));
-        File.Move(temporary, SettingsPath, true);
+        File.Move(temporary, path, true);
     }
-    public void LoadSettings()
+    public void LoadSettings(string? path = null)
     {
-        if (!File.Exists(SettingsPath)) return;
+        path ??= SettingsPath;
+        if (!File.Exists(path)) return;
         try
         {
-            var o = JsonSerializer.Deserialize<ConversionOptions>(File.ReadAllText(SettingsPath));
+            var o = JsonSerializer.Deserialize<ConversionOptions>(File.ReadAllText(path));
             if (o == null) return;
             L.Instance.SetLanguage(o.Language);
             if (File.Exists(o.CorePath)) CorePath = o.CorePath;
-            PmxPath = o.PmxPath; TargetIndex = Math.Clamp(o.TargetIndex, 0, 3); TargetPath = o.TargetPath;
+            PmxPath = string.IsNullOrWhiteSpace(o.PmxPath) ? BundledPmxPath : o.PmxPath;
+            TargetIndex = Math.Clamp(o.TargetIndex, 0, 3); TargetPath = o.TargetPath;
             SelectedMode = OutputModes.FirstOrDefault(m => m.Value == o.OutputKind && (TargetIndex != 0 || m.Value == "humanoid-ik")) ?? OutputModes[0];
             OutputDirectory = o.OutputDirectory; SampleRate = SampleRates.Contains(o.SampleRate) ? o.SampleRate : 30;
             PositionScale = o.PositionScale.ToString(CultureInfo.InvariantCulture); CoordinateIndex = Math.Clamp(o.Coordinate, 0, 3);

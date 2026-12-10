@@ -1,12 +1,12 @@
 # VMD2Anim-Neo
 
-English · [Simplified Chinese](README.zh-CN.md)
+English | [Simplified Chinese](README.zh-CN.md)
 
 A Windows desktop converter for MMD VMD motions to Unity `.anim` files. Supports batch conversion, drag and drop, Humanoid and FK output, and independent output modes, Facial files and source IK settings for each motion. Unity does not need to be open during conversion.
 
 ## Download and run
 
-Download `VMD2Anim-Neo-win-x64.zip` from [Releases](https://github.com/Vera-Firefly/VMD2Anim-Neo/releases), extract the entire archive, and run `VMD2Anim-Neo.exe`. Keep the `Core` folder and license files beside the app. Do not run it inside the ZIP.
+Download `VMD2Anim-Neo-win-x64.zip` from [Releases](https://github.com/Vera-Firefly/VMD2Anim-Neo/releases), extract the entire archive, and run `VMD2Anim-Neo.exe`. Keep the `Core` and `Models` folders and license files beside the app. Do not run it inside the ZIP.
 
 - Windows x64. The default release package includes the .NET runtime.
 - Acrylic is available on Windows 11 22H2 and later when system transparency effects are enabled. Other systems use a light background.
@@ -14,7 +14,7 @@ Download `VMD2Anim-Neo-win-x64.zip` from [Releases](https://github.com/Vera-Fire
 
 ## Convert motions
 
-1. Choose a source **PMX** model. Its skeleton and IK constraints are required.
+1. Use the bundled source **PMX** model (`Models/_model.pmx`), selected by default, or choose your own PMX to match its skeleton and IK constraints.
 2. Click **Add VMD**, or drop one or more VMD files into the motion queue. Dropping a PMX also sets the source model.
 3. Choose the target skeleton and default animation output mode. Choose **Source PMX skeleton** if you have no target model.
 4. Set the output folder, sample rate and position scale, then click **Convert**.

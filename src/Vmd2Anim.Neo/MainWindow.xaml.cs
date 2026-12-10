@@ -13,6 +13,7 @@ namespace Vmd2Anim.Neo;
 public partial class MainWindow : Window
 {
     private readonly WorkspaceViewModel vm = new();
+    private readonly PageTransition pageTransition;
     private CancellationTokenSource? cancellation;
     private CancellationTokenSource? ikReading;
 
@@ -20,6 +21,7 @@ public partial class MainWindow : Window
     {
         vm.LoadSettings();
         InitializeComponent();
+        pageTransition = new PageTransition(WorkspacePage, PreferencesPage, AboutPage);
         DataContext = vm;
         PreviewMouseDown += (_, _) => FocusCue.SetKeyboardMode(this, false);
         PreviewKeyDown += (_, e) =>
@@ -137,9 +139,8 @@ public partial class MainWindow : Window
     }
     private void Navigate(string page)
     {
-        WorkspacePage.Visibility = page == "workspace" ? Visibility.Visible : Visibility.Collapsed;
-        PreferencesPage.Visibility = page == "settings" ? Visibility.Visible : Visibility.Collapsed;
-        AboutPage.Visibility = page == "about" ? Visibility.Visible : Visibility.Collapsed;
+        pageTransition.Show(page switch { "settings" => 1, "about" => 2, _ => 0 },
+            SystemParameters.ClientAreaAnimation && !SystemParameters.HighContrast);
         vm.SetPage(page);
     }
     private void Workspace_Click(object sender, RoutedEventArgs e) { Navigate("workspace"); QueueList.Focus(); }

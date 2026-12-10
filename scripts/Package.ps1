@@ -12,6 +12,7 @@ if ($destination.Equals($source, [StringComparison]::OrdinalIgnoreCase) -or
 }
 foreach ($name in @(
     'VMD2Anim-Neo.exe', 'README.md', 'README.zh-CN.md', 'LICENSE', 'docs/BUILD.md', 'docs/LOCALIZATION.md', 'build-manifest.json',
+    'Models/_model.pmx',
     'Core/VmdConverterCore.exe', 'Core/VmdConverterCore.Shared.dll',
     'Core/VmdConverterCore.Hps.dll', 'Core/UnityHps.Core.dll', 'Core/UnityHps.Fbx.dll',
     'VMD-Converter-Core-LICENSE.txt', 'Unity-HPS-LICENSE.txt', 'Unity-HPS-NOTICE.txt', 'ufbx-LICENSE.txt'

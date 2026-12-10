@@ -44,7 +44,7 @@ For a smaller package that requires .NET 10 Desktop Runtime on the user's machin
 ./scripts/Build.ps1 -OutputDirectory artifacts/desktop-framework -FrameworkDependent
 ```
 
-Distribute the entire output folder, including `Core`, both READMEs, `LICENSE`, dependency licenses and notices, and `build-manifest.json`. The manifest records the app version, app commit, Core commit and runtime type.
+Distribute the entire output folder, including `Core`, `Models`, both READMEs, `LICENSE`, dependency licenses and notices, and `build-manifest.json`. The manifest records the app version, app commit, Core commit and runtime type.
 
 ## Package
 
